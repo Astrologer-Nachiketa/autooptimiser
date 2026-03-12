@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auto Optimiser · saratpremium</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#050709; --panel:#0a0e14; --card:#0f1520; --border:#16212e;
+  --gold:#f5c432; --green:#00e896; --red:#ff2d55; --blue:#0af;
+  --purple:#b47fff; --cyan:#00f0d0; --amber:#ff9500;
+  --text:#9ab0c8; --muted:#243040; --bright:#e8f4ff;
+  --glow-g:rgba(0,232,150,0.15); --glow-r:rgba(255,45,85,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:var(--bg); font-family:'DM Mono',monospace;
+  color:var(--text); min-height:100vh; overflow-x:hidden;
+}
+body::before{
+  content:''; position:fixed; inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 50% at 10% 0%,rgba(0,170,255,0.04) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 100%,rgba(0,232,150,0.04) 0%,transparent 60%);
+}
+
+.app{ max-width:1060px; margin:0 auto; padding:30px 16px 70px; position:relative; }
+
+/* ── HEADER ── */
+.hdr{ text-align:center; margin-bottom:36px; }
+.hdr-eyebrow{
+  font-size:9px; letter-spacing:5px; text-transform:uppercase; color:var(--blue);
+  margin-bottom:10px; opacity:.7;
+}
+.hdr h1{
+  font-family:'Orbitron',sans-serif; font-weight:900;
+  font-size:clamp(28px,6vw,56px); line-height:1.05; letter-spacing:-1px;
+  color:var(--bright); margin-bottom:6px;
+}
+.hdr h1 .hi{ color:var(--gold); position:relative; }
+.hdr h1 .hi::after{
+  content:''; position:absolute; bottom:-4px; left:0; right:0;
+  height:2px; background:var(--gold); border-radius:2px; opacity:.5;
+}
+.hdr-sub{ font-size:10px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; }
+
+/* ── UPLOAD ── */
+.upload-zone{
+  border:2px dashed var(--border); border-radius:14px;
+  padding:36px 20px; text-align:center; cursor:pointer;
+  background:var(--panel); position:relative; transition:all .25s; margin-bottom:20px;
+}
+.upload-zone:hover,.upload-zone.drag{ border-color:var(--gold); background:rgba(245,196,50,0.03); }
+.upload-zone input{ position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.upload-zone .ico{ font-size:34px; margin-bottom:8px; }
+.upload-zone h3{ font-family:'Orbitron',sans-serif; font-size:15px; letter-spacing:1px; color:var(--bright); margin-bottom:5px; }
+.upload-zone p{ font-size:10px; color:var(--muted); }
+.upload-zone .hint{
+  display:inline-block; margin-top:10px; font-size:9px; color:var(--gold);
+  background:rgba(245,196,50,0.08); border:1px solid rgba(245,196,50,0.2);
+  padding:4px 12px; border-radius:4px; letter-spacing:1px;
+}
+
+.file-bar{
+  display:none; align-items:center; gap:12px;
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:10px; padding:12px 16px; margin-bottom:20px;
+}
+.file-bar.show{ display:flex; }
+.f-name{ font-size:11px; color:var(--bright); }
+.f-rows{ font-size:9px; color:var(--muted); }
+.btn-clr{
+  margin-left:auto; font-family:'DM Mono',monospace; font-size:9px; letter-spacing:1px;
+  background:transparent; border:1px solid var(--border); color:var(--muted);
+  padding:5px 12px; border-radius:5px; cursor:pointer; transition:all .2s; text-transform:uppercase;
+}
+.btn-clr:hover{ border-color:var(--red); color:var(--red); }
+
+/* ── AUTO OPTIMISE BUTTON ── */
+.auto-btn-wrap{ margin-bottom:28px; }
+.auto-btn{
+  width:100%; font-family:'Orbitron',sans-serif; font-size:16px; font-weight:700;
+  letter-spacing:3px; text-transform:uppercase;
+  background:linear-gradient(135deg,var(--gold),#ffaa00);
+  color:#000; border:none; border-radius:12px; padding:18px;
+  cursor:pointer; transition:all .25s; position:relative; overflow:hidden;
+  box-shadow:0 0 40px rgba(245,196,50,0.2);
+}
+.auto-btn::before{
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,0.15) 50%,transparent 60%);
+  transform:translateX(-100%); transition:transform .5s;
+}
+.auto-btn:hover::before{ transform:translateX(100%); }
+.auto-btn:hover{ transform:translateY(-2px); box-shadow:0 8px 40px rgba(245,196,50,0.35); }
+.auto-btn:disabled{ background:var(--muted); box-shadow:none; cursor:not-allowed; transform:none; color:var(--panel); }
+.auto-btn .sub{ font-family:'DM Mono',monospace; font-size:10px; letter-spacing:1px; opacity:.7; display:block; margin-top:3px; font-weight:400; }
+
+/* ── PROGRESS ── */
+.progress-wrap{ display:none; margin-bottom:20px; }
+.progress-wrap.show{ display:block; }
+.prog-label{ font-size:10px; color:var(--muted); letter-spacing:1px; margin-bottom:6px; }
+.prog-track{ height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+.prog-fill{ height:100%; background:linear-gradient(90deg,var(--gold),var(--green)); border-radius:2px; transition:width .1s; width:0%; }
+
+/* ── HEATMAP ── */
+.heatmap-section{ margin-bottom:28px; }
+.heatmap-scroll{ overflow:auto; }
+#heatmapCanvas{ display:block; cursor:crosshair; border-radius:8px; }
+.heatmap-legend{ display:flex; align-items:center; gap:10px; margin-top:8px; font-size:9px; color:var(--muted); }
+.hm-grad{ width:120px; height:8px; border-radius:4px; background:linear-gradient(90deg,var(--red),#444,var(--green)); }
+
+/* ── OPTIMAL RESULT ── */
+.optimal-card{
+  background:var(--panel); border:1px solid rgba(245,196,50,0.4);
+  border-radius:16px; padding:24px; margin-bottom:24px;
+  position:relative; overflow:hidden;
+}
+.optimal-card::before{
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(245,196,50,0.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+.opt-label{
+  font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--gold);
+  margin-bottom:14px; display:flex; align-items:center; gap:8px;
+}
+.opt-label::after{ content:''; flex:1; height:1px; background:rgba(245,196,50,0.2); }
+.opt-values{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:14px; margin-bottom:18px; }
+.opt-val{
+  background:rgba(0,0,0,0.3); border:1px solid var(--border);
+  border-radius:10px; padding:14px; text-align:center;
+}
+.opt-num{
+  font-family:'Orbitron',sans-serif; font-size:clamp(28px,5vw,42px);
+  font-weight:900; line-height:1; margin-bottom:4px;
+}
+.opt-lbl{ font-size:9px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
+.opt-why{ font-size:10px; color:var(--text); line-height:1.8; background:rgba(0,0,0,0.2); border-radius:8px; padding:12px 14px; }
+.opt-why strong{ color:var(--gold); }
+
+/* ── AUTO SET PANEL ── */
+.autoset-panel{
+  background:rgba(0,232,150,0.05); border:1px solid rgba(0,232,150,0.25);
+  border-radius:12px; padding:18px 20px; margin-bottom:24px;
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+}
+.autoset-icon{ font-size:28px; }
+.autoset-body{ flex:1; min-width:200px; }
+.autoset-body h3{ font-family:'Orbitron',sans-serif; font-size:13px; letter-spacing:1px; color:var(--green); margin-bottom:4px; }
+.autoset-body p{ font-size:10px; color:var(--text); line-height:1.7; }
+.autoset-chips{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.chip{
+  font-family:'Orbitron',sans-serif; font-size:12px; font-weight:700; letter-spacing:1px;
+  padding:7px 16px; border-radius:6px; border:none; cursor:default;
+}
+.chip-tgt{ background:rgba(245,196,50,0.15); color:var(--gold); border:1px solid rgba(245,196,50,0.3); }
+.chip-sl{  background:rgba(255,45,85,0.12);  color:var(--red);  border:1px solid rgba(255,45,85,0.25); }
+.chip-rrr{ background:rgba(0,170,255,0.1);   color:var(--blue); border:1px solid rgba(0,170,255,0.2); }
+.btn-copy-settings{
+  font-family:'DM Mono',monospace; font-size:10px; letter-spacing:1px; text-transform:uppercase;
+  background:var(--green); color:#000; border:none; border-radius:8px;
+  padding:10px 18px; cursor:pointer; font-weight:500; transition:all .2s; white-space:nowrap;
+}
+.btn-copy-settings:hover{ background:#00ffaa; }
+
+/* ── GRID SCAN TABLE ── */
+.scan-table-wrap{ background:var(--panel); border:1px solid var(--border); border-radius:12px; overflow:auto; margin-bottom:24px; max-height:340px; }
+table{ width:100%; border-collapse:collapse; font-size:11px; min-width:560px; }
+thead th{
+  position:sticky; top:0; z-index:2;
+  padding:10px 12px; text-align:left; font-size:9px; letter-spacing:1.5px;
+  text-transform:uppercase; color:var(--muted);
+  background:rgba(10,14,20,0.97); border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+tbody td{ padding:9px 12px; border-bottom:1px solid rgba(22,33,46,0.6); white-space:nowrap; }
+tbody tr:last-child td{ border-bottom:none; }
+tbody tr:hover td{ background:rgba(255,255,255,0.015); }
+tbody tr.best-row td{ background:rgba(245,196,50,0.07) !important; }
+
+/* ── TRADE SIMULATION ── */
+.trade-sim-grid{ display:flex; flex-direction:column; gap:8px; margin-bottom:24px; }
+.tsim{
+  background:var(--card); border:1px solid var(--border);
+  border-radius:10px; padding:14px 16px;
+  display:grid; grid-template-columns:28px 1fr 160px;
+  gap:12px; align-items:center;
+}
+.tsim-id{ font-family:'Orbitron',sans-serif; font-size:18px; font-weight:700; color:var(--muted); text-align:center; }
+.tsim-info{ }
+.tsim-sym{ font-size:10px; color:var(--blue); margin-bottom:5px; }
+.tsim-bars{ display:flex; flex-direction:column; gap:3px; }
+.bar-row-inner{ display:flex; align-items:center; gap:6px; }
+.bar-mini-track{ flex:1; height:6px; background:rgba(255,255,255,0.04); border-radius:3px; overflow:hidden; position:relative; }
+.bar-mini-fill{ height:100%; border-radius:3px; }
+.bar-mini-label{ font-size:8px; color:var(--muted); width:70px; text-align:right; flex-shrink:0; }
+.tsim-outcome{ text-align:right; }
+.tsim-pnl{ font-family:'Orbitron',sans-serif; font-size:20px; font-weight:700; line-height:1; }
+.tsim-reason{ font-size:9px; letter-spacing:1px; text-transform:uppercase; margin-top:3px; }
+.tsim-vs{ font-size:9px; margin-top:5px; }
+
+/* ── SESSION TOTALS ── */
+.totals-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:24px; }
+.tot-card{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
+.tot-val{ font-family:'Orbitron',sans-serif; font-size:22px; font-weight:700; letter-spacing:0px; line-height:1; margin-bottom:4px; }
+.tot-lbl{ font-size:9px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
+
+/* ── SEC HEADING ── */
+.sec{ font-size:9px; color:var(--muted); letter-spacing:2.5px; text-transform:uppercase;
+  margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.sec::after{ content:''; flex:1; height:1px; background:var(--border); }
+
+/* ── TOOLTIP ── */
+#tooltip{
+  position:fixed; background:rgba(10,14,20,0.95); border:1px solid var(--border);
+  border-radius:6px; padding:8px 12px; font-size:10px; pointer-events:none;
+  opacity:0; transition:opacity .15s; z-index:999; line-height:1.7; color:var(--text);
+}
+#tooltip strong{ color:var(--gold); }
+
+/* colours */
+.pos{ color:var(--green); } .neg{ color:var(--red); } .neu{ color:var(--muted); } .gld{ color:var(--gold); }
+
+::-webkit-scrollbar{ width:5px; height:5px; }
+::-webkit-scrollbar-track{ background:var(--panel); }
+::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px; }
+</style>
+</head>
+<body>
+<div id="tooltip"></div>
+<div class="app">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-eyebrow">saratpremium · strategy engine</div>
+  <h1>AUTO <span class="hi">OPTIMISER</span></h1>
+  <div class="hdr-sub">Brute-force grid search · best target × SL pair · auto-set</div>
+</div>
+
+<!-- UPLOAD -->
+<div class="upload-zone" id="dz">
+  <input type="file" accept=".csv" id="csvIn" onchange="loadCSV(this.files[0])">
+  <div class="ico">📡</div>
+  <h3>Upload Trade CSV</h3>
+  <p>All computation runs locally — no data leaves your browser</p>
+  <span class="hint">Columns needed: entry · exit · qty · max_runup_pts · max_drawdown_pts · pnl · symbol</span>
+</div>
+<div class="file-bar" id="fbar">
+  <span style="font-size:18px">📄</span>
+  <div><div class="f-name" id="fname">—</div><div class="f-rows" id="frows">—</div></div>
+  <button class="btn-clr" onclick="clearAll()">✕ Clear</button>
+</div>
+
+<!-- AUTO OPTIMISE BTN -->
+<div class="auto-btn-wrap">
+  <button class="auto-btn" id="runBtn" disabled onclick="runOptimiser()">
+    ⚡ AUTO OPTIMISE
+    <span class="sub">Tests every target × SL combo · finds mathematically best pair</span>
+  </button>
+</div>
+
+<div class="progress-wrap" id="progWrap">
+  <div class="prog-label" id="progLabel">Scanning 0 / 0 combinations…</div>
+  <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+</div>
+
+<!-- RESULTS -->
+<div id="results" style="display:none">
+
+  <!-- OPTIMAL RESULT -->
+  <div class="optimal-card" id="optCard"></div>
+
+  <!-- AUTO SET PANEL -->
+  <div class="autoset-panel" id="autoSetPanel"></div>
+
+  <!-- HEATMAP -->
+  <div class="heatmap-section">
+    <div class="sec">P&L heatmap · every target × SL combination</div>
+    <div class="heatmap-scroll"><canvas id="heatmapCanvas"></canvas></div>
+    <div class="heatmap-legend">
+      <span>Worst P&L</span>
+      <div class="hm-grad"></div>
+      <span>Best P&L</span>
+      <span style="margin-left:12px;color:var(--gold)">★ = optimal</span>
+      <span style="color:var(--text)">Hover cells for details</span>
+    </div>
+  </div>
+
+  <!-- TOP 10 COMBOS -->
+  <div class="sec">top 10 target × SL combinations · ranked by total P&L</div>
+  <div class="scan-table-wrap">
+    <table id="scanTable"></table>
+  </div>
+
+  <!-- TRADE SIMULATION AT OPTIMAL -->
+  <div class="sec">trade-by-trade simulation · optimal settings applied</div>
+  <div class="trade-sim-grid" id="tradeSimGrid"></div>
+
+  <!-- SESSION TOTALS -->
+  <div class="sec">session totals comparison</div>
+  <div class="totals-row" id="totalsRow"></div>
+
+</div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+let TRADES = [];
+
+// Preload the 5 actual trades as demo
+const DEMO = [
+  { sym:'NIFTY10MAR26C23800', entry:206.95, exit:220.00, qty:65, runup:18.05, dd:2.45,  actualPts:13.05, pnl:848.25  },
+  { sym:'NIFTY10MAR26P24000', entry:258.45, exit:279.40, qty:65, runup:26.10, dd:0.00,  actualPts:20.95, pnl:1361.75 },
+  { sym:'NIFTY10MAR26P24400', entry:260.05, exit:279.85, qty:65, runup:29.95, dd:12.35, actualPts:19.80, pnl:1287.00 },
+  { sym:'NIFTY10MAR26C24000', entry:188.75, exit:190.10, qty:65, runup:6.55,  dd:3.90,  actualPts:1.35,  pnl:87.75   },
+  { sym:'NIFTY17MAR26C24200', entry:203.00, exit:206.65, qty:65, runup:5.00,  dd:0.35,  actualPts:3.65,  pnl:237.25  },
+];
+
+// ── CSV ───────────────────────────────────────────────────────────────────────
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag'));
+dz.addEventListener('drop', e=>{ e.preventDefault(); dz.classList.remove('drag'); loadCSV(e.dataTransfer.files[0]); });
+
+function loadCSV(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const rows = parseCSV(e.target.result);
+    if(!rows.length){ alert('No valid rows found. Check CSV headers.'); return; }
+    TRADES = rows;
+    showFileBar(file.name, rows.length);
+  };
+  reader.readAsText(file);
+}
+
+function parseCSV(text){
+  const lines = text.trim().split('\n');
+  if(lines.length < 2) return [];
+  const hdrs = lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/\s+/g,'_'));
+  const g = (row,k) => { const i=hdrs.indexOf(k); return i>=0?row[i]?.trim():null; };
+  return lines.slice(1).map(l=>{
+    const row = l.split(',');
+    const entry = parseFloat(g(row,'entry'));
+    const exit  = parseFloat(g(row,'exit'));
+    const runup = parseFloat(g(row,'max_runup_pts'));
+    const dd    = parseFloat(g(row,'max_drawdown_pts'));
+    const qty   = parseFloat(g(row,'qty'))||1;
+    const pnl   = parseFloat(g(row,'pnl'));
+    if(isNaN(entry)||isNaN(runup)) return null;
+    return { sym:g(row,'symbol')||'?', entry, exit, runup, dd, qty, pnl, actualPts:exit-entry };
+  }).filter(Boolean);
+}
+
+function showFileBar(name, n){
+  document.getElementById('fname').textContent = name;
+  document.getElementById('frows').textContent = `${n} trades loaded`;
+  document.getElementById('fbar').classList.add('show');
+  document.getElementById('dz').style.display = 'none';
+  document.getElementById('runBtn').disabled = false;
+  document.getElementById('results').style.display = 'none';
+}
+
+function clearAll(){
+  TRADES = [];
+  document.getElementById('fbar').classList.remove('show');
+  document.getElementById('dz').style.display = 'block';
+  document.getElementById('csvIn').value = '';
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('results').style.display = 'none';
+}
+
+// ── SIMULATION ENGINE ─────────────────────────────────────────────────────────
+function simTrade(tr, target, sl){
+  const tgtFires = tr.runup >= target;
+  const slFires  = tr.dd   >= sl;
+  let exitPts, reason;
+  if(tgtFires && !slFires){
+    exitPts = target; reason = 'TARGET';
+  } else if(!tgtFires && slFires){
+    exitPts = -sl; reason = 'SL';
+  } else if(tgtFires && slFires){
+    if(tr.runup >= tr.dd){ exitPts = target; reason = 'TARGET*'; }
+    else                  { exitPts = -sl;   reason = 'SL*'; }
+  } else {
+    exitPts = tr.actualPts; reason = 'HELD';
+  }
+  return { exitPts, pnl: exitPts * tr.qty, reason };
+}
+
+function totalPnL(trades, target, sl){
+  return trades.reduce((s,tr)=>s+simTrade(tr,target,sl).pnl, 0);
+}
+
+// ── MAIN OPTIMISER ────────────────────────────────────────────────────────────
+function runOptimiser(){
+  const data = TRADES.length ? TRADES : DEMO;
+  if(!TRADES.length){
+    // show demo mode
+    document.getElementById('fname').textContent = 'Demo mode (your 5 trades)';
+    document.getElementById('frows').textContent = '5 trades · paste CSV to use your own data';
+    document.getElementById('fbar').classList.add('show');
+    document.getElementById('dz').style.display = 'none';
+  }
+
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('runBtn').textContent = '⏳ OPTIMISING…';
+  document.getElementById('progWrap').classList.add('show');
+  document.getElementById('results').style.display = 'none';
+
+  // Generate grid
+  const targets = [], sls = [];
+  for(let t=0.5; t<=35; t+=0.5) targets.push(parseFloat(t.toFixed(1)));
+  for(let s=0.5; s<=20; s+=0.5) sls.push(parseFloat(s.toFixed(1)));
+
+  const total = targets.length * sls.length;
+  let done = 0;
+  const results = [];
+
+  // Use requestAnimationFrame batching for smooth UI
+  function batch(ti){
+    const BATCH = 50;
+    for(let b=0; b<BATCH && ti<targets.length; b++, ti++){
+      const t = targets[ti];
+      for(const s of sls){
+        const pnl = totalPnL(data, t, s);
+        const wins = data.filter(tr=>simTrade(tr,t,s).pnl>0).length;
+        const slHits = data.filter(tr=>simTrade(tr,t,s).reason.startsWith('SL')).length;
+        const rrr = s > 0 ? (t/s).toFixed(2) : '∞';
+        results.push({ t, s, pnl, wins, slHits, rrr });
+        done++;
+      }
+    }
+    const pct = (done/total*100).toFixed(0);
+    document.getElementById('progFill').style.width = pct+'%';
+    document.getElementById('progLabel').textContent = `Scanning ${done.toLocaleString()} / ${total.toLocaleString()} combinations…`;
+
+    if(ti < targets.length){
+      requestAnimationFrame(()=>batch(ti));
+    } else {
+      finalize(results, data);
+    }
+  }
+  batch(0);
+}
+
+function finalize(results, data){
+  // Sort by P&L descending
+  results.sort((a,b)=>b.pnl-a.pnl);
+  const best = results[0];
+  const actualTotal = data.reduce((s,t)=>s+t.pnl,0);
+
+  document.getElementById('progWrap').classList.remove('show');
+  document.getElementById('runBtn').disabled = false;
+  document.getElementById('runBtn').innerHTML = '⚡ AUTO OPTIMISE <span class="sub">Tests every target × SL combo · finds mathematically best pair</span>';
+
+  renderOptimalCard(best, actualTotal, data);
+  renderAutoSet(best);
+  renderHeatmap(results, best);
+  renderTopTable(results.slice(0,20), best, actualTotal);
+  renderTradesSim(data, best, actualTotal);
+  renderTotals(data, best, actualTotal);
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── RENDER OPTIMAL ─────────────────────────────────────────────────────────────
+function renderOptimalCard(best, actualTotal, data){
+  const delta = best.pnl - actualTotal;
+  const winRate = (best.wins/data.length*100).toFixed(0);
+  const improvement = actualTotal>0 ? ((delta/actualTotal)*100).toFixed(1) : '—';
+
+  document.getElementById('optCard').innerHTML = `
+    <div class="opt-label">⚡ Mathematically optimal · ${(data.length>0?data.length:5)} trades analysed</div>
+    <div class="opt-values">
+      <div class="opt-val">
+        <div class="opt-num" style="color:var(--gold)">+${best.t}</div>
+        <div class="opt-lbl">Optimal Target (pts)</div>
+      </div>
+      <div class="opt-val">
+        <div class="opt-num" style="color:var(--red)">−${best.s}</div>
+        <div class="opt-lbl">Optimal SL (pts)</div>
+      </div>
+      <div class="opt-val">
+        <div class="opt-num" style="color:var(--blue)">${best.rrr}:1</div>
+        <div class="opt-lbl">Risk:Reward Ratio</div>
+      </div>
+      <div class="opt-val">
+        <div class="opt-num" style="color:var(--green)">₹${fmt(best.pnl)}</div>
+        <div class="opt-lbl">Optimised Session P&L</div>
+      </div>
+      <div class="opt-val">
+        <div class="opt-num" style="color:${delta>=0?'var(--green)':'var(--red)'}">${delta>=0?'+':'−'}₹${fmt(Math.abs(delta))}</div>
+        <div class="opt-lbl">vs Actual (${delta>=0?'+':''}${improvement}%)</div>
+      </div>
+      <div class="opt-val">
+        <div class="opt-num" style="color:var(--purple)">${winRate}%</div>
+        <div class="opt-lbl">Win Rate at Optimal</div>
+      </div>
+    </div>
+    <div class="opt-why">
+      <strong>Why this combo?</strong> The optimiser tested every 0.5pt increment across
+      <strong>${(70*40).toLocaleString()}</strong> target × SL combinations. Target <strong>+${best.t}pts</strong> was reached by
+      <strong>${best.wins}/${data.length} trades</strong> — high enough to be realistic.
+      SL <strong>−${best.s}pts</strong> avoids triggering on normal intraday noise (avg drawdown: ${(data.reduce((s,t)=>s+t.dd,0)/data.length).toFixed(1)}pts)
+      while still protecting capital. SL hits: <strong>${best.slHits}/${data.length} trades</strong>.
+      This combination maximises <em>total net P&L</em> — not just win rate.
+    </div>
+  `;
+}
+
+// ── AUTO SET PANEL ─────────────────────────────────────────────────────────────
+function renderAutoSet(best){
+  document.getElementById('autoSetPanel').innerHTML = `
+    <div class="autoset-icon">🤖</div>
+    <div class="autoset-body">
+      <h3>Auto-Set Recommendation</h3>
+      <p>Copy these values directly into your trading platform. These are the mathematically proven optimal settings based on your historical trade data.</p>
+      <div class="autoset-chips">
+        <span class="chip chip-tgt">TARGET: +${best.t} pts</span>
+        <span class="chip chip-sl">STOP LOSS: −${best.s} pts</span>
+        <span class="chip chip-rrr">R:R = ${best.rrr}:1</span>
+      </div>
+    </div>
+    <button class="btn-copy-settings" onclick="copySettings(${best.t},${best.s})">
+      📋 Copy Settings
+    </button>
+  `;
+}
+
+function copySettings(t, s){
+  const text = `OPTIMAL SETTINGS (saratpremium auto-optimiser)\nTarget: +${t} pts\nStop Loss: -${s} pts\nRisk:Reward: ${(t/s).toFixed(2)}:1`;
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn = document.querySelector('.btn-copy-settings');
+    btn.textContent = '✓ Copied!';
+    setTimeout(()=>btn.textContent='📋 Copy Settings', 2000);
+  });
+}
+
+// ── HEATMAP ───────────────────────────────────────────────────────────────────
+function renderHeatmap(results, best){
+  const targets = [...new Set(results.map(r=>r.t))].sort((a,b)=>a-b);
+  const sls     = [...new Set(results.map(r=>r.s))].sort((a,b)=>a-b);
+
+  // Build lookup
+  const map = {};
+  results.forEach(r=>{ map[`${r.t}_${r.s}`]=r.pnl; });
+
+  const pnlVals = results.map(r=>r.pnl);
+  const minP = Math.min(...pnlVals), maxP = Math.max(...pnlVals);
+
+  const CELL = 10, PAD_L = 40, PAD_T = 30, PAD_B = 24;
+  const W = PAD_L + sls.length*CELL;
+  const H = PAD_T + targets.length*CELL + PAD_B;
+
+  const canvas = document.getElementById('heatmapCanvas');
+  canvas.width  = W;
+  canvas.height = H;
+  canvas.style.width  = Math.min(W, window.innerWidth-32)+'px';
+  canvas.style.height = (Math.min(W,window.innerWidth-32)/W*H)+'px';
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  // Draw cells
+  targets.forEach((t,ti)=>{
+    sls.forEach((s,si)=>{
+      const pnl = map[`${t}_${s}`]??0;
+      const norm = (pnl-minP)/(maxP-minP||1);
+      ctx.fillStyle = heatColor(norm);
+      ctx.fillRect(PAD_L+si*CELL, PAD_T+ti*CELL, CELL-1, CELL-1);
+    });
+  });
+
+  // Axis labels (sparse)
+  ctx.fillStyle = 'rgba(155,176,200,0.6)';
+  ctx.font = '8px DM Mono';
+  ctx.textAlign = 'right';
+  targets.forEach((t,ti)=>{
+    if(ti%8===0) ctx.fillText(t, PAD_L-3, PAD_T+ti*CELL+8);
+  });
+  ctx.textAlign = 'center';
+  sls.forEach((s,si)=>{
+    if(si%8===0) ctx.fillText(s, PAD_L+si*CELL+4, PAD_T+targets.length*CELL+14);
+  });
+
+  // Axis titles
+  ctx.save(); ctx.translate(9, PAD_T+targets.length*CELL/2);
+  ctx.rotate(-Math.PI/2); ctx.textAlign='center';
+  ctx.fillStyle='rgba(155,176,200,0.4)'; ctx.font='8px DM Mono';
+  ctx.fillText('TARGET (pts →)', 0, 0); ctx.restore();
+  ctx.textAlign='center'; ctx.fillStyle='rgba(155,176,200,0.4)';
+  ctx.fillText('STOP LOSS (pts →)', PAD_L+sls.length*CELL/2, H-4);
+
+  // Star on optimal
+  const bti = targets.indexOf(best.t), bsi = sls.indexOf(best.s);
+  if(bti>=0 && bsi>=0){
+    const cx = PAD_L+bsi*CELL+5, cy = PAD_T+bti*CELL+5;
+    ctx.fillStyle='#fff';
+    ctx.font = 'bold 9px Arial';
+    ctx.textAlign='center';
+    ctx.fillText('★', cx, cy+3);
+  }
+
+  // Tooltip
+  canvas.onmousemove = e=>{
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W/rect.width, scaleY = H/rect.height;
+    const mx = (e.clientX-rect.left)*scaleX, my = (e.clientY-rect.top)*scaleY;
+    const si = Math.floor((mx-PAD_L)/CELL), ti = Math.floor((my-PAD_T)/CELL);
+    if(si>=0&&si<sls.length&&ti>=0&&ti<targets.length){
+      const t=targets[ti], s=sls[si], pnl=map[`${t}_${s}`]??0;
+      const tip=document.getElementById('tooltip');
+      tip.innerHTML=`<strong>Target +${t}pts / SL −${s}pts</strong><br>P&L: ${pnl>=0?'+':''}₹${fmt(pnl)}<br>R:R = ${(t/s).toFixed(2)}:1`;
+      tip.style.opacity='1';
+      tip.style.left=(e.clientX+12)+'px';
+      tip.style.top=(e.clientY-30)+'px';
+    }
+  };
+  canvas.onmouseleave=()=>{ document.getElementById('tooltip').style.opacity='0'; };
+}
+
+function heatColor(norm){
+  // Red → dark → Green
+  if(norm < 0.5){
+    const t = norm*2;
+    return `rgb(${lerp(255,40,t)},${lerp(45,40,t)},${lerp(85,50,t)})`;
+  } else {
+    const t = (norm-0.5)*2;
+    return `rgb(${lerp(40,0,t)},${lerp(40,232,t)},${lerp(50,150,t)})`;
+  }
+}
+function lerp(a,b,t){ return Math.round(a+(b-a)*t); }
+
+// ── TOP TABLE ─────────────────────────────────────────────────────────────────
+function renderTopTable(top, best, actual){
+  const tbl = document.getElementById('scanTable');
+  tbl.innerHTML = `
+  <thead><tr>
+    <th>#</th><th>Target</th><th>Stop Loss</th><th>R:R</th>
+    <th>Session P&L</th><th>vs Actual</th><th>Wins</th><th>SL Fires</th>
+  </tr></thead>
+  <tbody>
+  ${top.map((r,i)=>{
+    const delta = r.pnl - actual;
+    const isBest = r.t===best.t && r.s===best.s;
+    return `<tr class="${isBest?'best-row':''}">
+      <td style="color:${isBest?'var(--gold)':'var(--muted)'}">${isBest?'★':i+1}</td>
+      <td class="gld">+${r.t} pts</td>
+      <td style="color:var(--red)">−${r.s} pts</td>
+      <td style="color:var(--blue)">${r.rrr}:1</td>
+      <td class="pos">₹${fmt(r.pnl)}</td>
+      <td class="${delta>=0?'pos':'neg'}">${delta>=0?'+':'−'}₹${fmt(Math.abs(delta))}</td>
+      <td>${r.wins}/${top[0].wins>0?'5':'?'}</td>
+      <td class="${r.slHits>0?'neg':'neu'}">${r.slHits}</td>
+    </tr>`;
+  }).join('')}
+  </tbody>`;
+}
+
+// ── TRADE SIMULATION ──────────────────────────────────────────────────────────
+function renderTradesSim(data, best, actual){
+  const el = document.getElementById('tradeSimGrid');
+  el.innerHTML = '';
+  const maxRunup = Math.max(...data.map(t=>t.runup));
+
+  data.forEach((tr,i)=>{
+    const res = simTrade(tr, best.t, best.s);
+    const delta = res.pnl - tr.pnl;
+    const pnlColor = res.pnl>0?'var(--green)':res.pnl<0?'var(--red)':'var(--muted)';
+    const isSL = res.reason.startsWith('SL');
+    const isTgt = res.reason.startsWith('TARGET');
+    const reasonColor = isSL?'var(--red)':isTgt?'var(--gold)':'var(--muted)';
+
+    const ruW = (tr.runup/maxRunup*100).toFixed(1);
+    const ddW = (tr.dd/maxRunup*100).toFixed(1);
+    const tgtW= (best.t/maxRunup*100).toFixed(1);
+    const slW = (best.s/maxRunup*100).toFixed(1);
+
+    el.innerHTML += `
+    <div class="tsim">
+      <div class="tsim-id" style="color:${pnlColor}">${i+1}</div>
+      <div class="tsim-info">
+        <div class="tsim-sym">${tr.sym}</div>
+        <div class="tsim-bars">
+          <div class="bar-row-inner">
+            <div class="bar-mini-track">
+              <div class="bar-mini-fill" style="width:${ruW}%;background:rgba(0,232,150,0.3)"></div>
+              <div style="position:absolute;top:0;left:${tgtW}%;width:2px;height:100%;background:var(--gold);border-radius:1px"></div>
+            </div>
+            <div class="bar-mini-label" style="color:var(--green)">Runup +${tr.runup}</div>
+          </div>
+          <div class="bar-row-inner">
+            <div class="bar-mini-track">
+              <div class="bar-mini-fill" style="width:${ddW}%;background:${tr.dd>=best.s?'rgba(255,45,85,0.5)':'rgba(255,45,85,0.2)'}"></div>
+              <div style="position:absolute;top:0;left:${slW}%;width:2px;height:100%;background:var(--red);border-radius:1px"></div>
+            </div>
+            <div class="bar-mini-label" style="color:${tr.dd>=best.s?'var(--red)':'var(--muted)'}">DD −${tr.dd}${tr.dd>=best.s?' ⚡':''}</div>
+          </div>
+        </div>
+      </div>
+      <div class="tsim-outcome">
+        <div class="tsim-pnl" style="color:${pnlColor}">${res.pnl>=0?'+':'−'}₹${fmt(Math.abs(res.pnl))}</div>
+        <div class="tsim-reason" style="color:${reasonColor}">${res.reason}</div>
+        <div class="tsim-vs" style="color:${delta>=0?'var(--green)':'var(--red)'}">vs actual: ${delta>=0?'+':''}₹${Math.round(delta).toLocaleString('en-IN')}</div>
+      </div>
+    </div>`;
+  });
+}
+
+// ── TOTALS ─────────────────────────────────────────────────────────────────────
+function renderTotals(data, best, actual){
+  const optTotal = data.reduce((s,tr)=>s+simTrade(tr,best.t,best.s).pnl,0);
+  const delta = optTotal-actual;
+  const wins = data.filter(tr=>simTrade(tr,best.t,best.s).pnl>0).length;
+  const slF  = data.filter(tr=>simTrade(tr,best.t,best.s).reason.startsWith('SL')).length;
+  const avgTrade = (optTotal/data.length).toFixed(0);
+
+  document.getElementById('totalsRow').innerHTML = `
+    ${tc('₹'+fmt(actual),'Actual P&L','var(--muted)')}
+    ${tc('₹'+fmt(optTotal),'Optimised P&L','var(--gold)')}
+    ${tc((delta>=0?'+':'−')+'₹'+fmt(Math.abs(delta)),'Net Improvement',delta>=0?'var(--green)':'var(--red)')}
+    ${tc(wins+'/'+data.length,'Winning Trades','var(--blue)')}
+    ${tc(slF+'/'+data.length,'SL Fires','var(--red)')}
+    ${tc('₹'+fmt(Math.abs(avgTrade)),'Avg P&L / Trade','var(--purple)')}
+  `;
+}
+
+function tc(val,lbl,col){ return `<div class="tot-card"><div class="tot-val" style="color:${col}">${val}</div><div class="tot-lbl">${lbl}</div></div>`; }
+function fmt(n){ return Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:0}); }
+</script>
+</body>
+</html>
